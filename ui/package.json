@@ -12,6 +12,7 @@
     "./components/buttons": "./src/components/buttons/index.ts",
     "./components/feedback": "./src/components/feedback/index.ts",
     "./components/chat": "./src/components/chat/index.ts",
+    "./components/selection": "./src/components/selection/index.ts",
     "./theme": "./src/theme/index.ts",
     "./utils/*": "./src/utils/*.ts",
     "./hooks/*": "./src/hooks/*.tsx",

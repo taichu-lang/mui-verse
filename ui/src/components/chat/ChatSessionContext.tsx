@@ -3,6 +3,7 @@
 import { createContext, useContext, useState } from "react";
 import { createStore, StoreApi, useStore } from "zustand";
 import { Message } from "./types";
+import { Annotation, AnnotationFilePayload, FileStatus } from "./Annotation";
 
 type RenderAssistantErrorFunc = () => React.ReactNode;
 
@@ -59,6 +60,8 @@ export interface ChatSessionValue {
   // Internal field, not state.
   renderAssistantError: RenderAssistantErrorFunc | null;
 
+  annotations: Annotation[];
+
   // The streaming might be stopped in three cases:
   //
   // - User interrupted. In this case, `message` is null.
@@ -89,6 +92,15 @@ export interface ChatSessionValue {
   // entry (search-jump) needs to be re-anchored to the latest window after a
   // new user turn, since blindly appending would leave a discontinuity.
   reset: (messages: Message[]) => void;
+
+  addAnnotations: (annotations: Annotation[]) => void;
+  updateAnnotationStatus: (
+    key: string,
+    status: FileStatus,
+    url?: string,
+  ) => void;
+  removeAnnotation: (annotation: Annotation) => void;
+  removeAllAnnotations: () => void;
 }
 
 const createChatSessionStore = () =>
@@ -100,6 +112,7 @@ const createChatSessionStore = () =>
     hasMoreOlder: false,
     loadingOlder: false,
     renderAssistantError: null,
+    annotations: [],
 
     // Client uses AbortController to interrupt the streaming. Once the
     // AbortController is aborted, client drops the connection, which means
@@ -205,6 +218,35 @@ const createChatSessionStore = () =>
       set((state) => ({ messages: [...state.messages, ...messages] })),
 
     reset: (messages: Message[]) => set({ messages }),
+
+    addAnnotations: (annotations: Annotation[]) => {
+      set((state) => ({ annotations: [...state.annotations, ...annotations] }));
+    },
+
+    updateAnnotationStatus: (key, status, url) => {
+      set((state) => ({
+        annotations: state.annotations.map((a) =>
+          a.key === key
+            ? {
+                ...a,
+                payload: {
+                  ...a.payload,
+                  status,
+                  url: url || (a.payload as AnnotationFilePayload).url,
+                },
+              }
+            : a,
+        ),
+      }));
+    },
+
+    removeAnnotation: (annotation: Annotation) => {
+      set((state) => ({
+        annotations: state.annotations.filter((a) => a.key !== annotation.key),
+      }));
+    },
+
+    removeAllAnnotations: () => set({ annotations: [] }),
   }));
 
 const ChatSessionContext = createContext<StoreApi<ChatSessionValue> | null>(

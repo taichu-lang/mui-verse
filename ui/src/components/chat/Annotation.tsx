@@ -1,5 +1,6 @@
 "use client";
 
+import { IconGhostButton } from "@mui-verse/ui/components/buttons";
 import {
   Popover,
   PopoverContent,
@@ -10,8 +11,35 @@ import { Avatar, AvatarGroup, Divider, Drawer } from "@mui/material";
 import { XIcon } from "lucide-react";
 import Link from "next/link";
 import { create } from "zustand";
-import { IconGhostButton } from "../buttons";
 import { MessageAnnotation } from "./types";
+
+type AnnotationSourceType = "selection" | "file" | "image";
+
+export type FileStatus = "uploading" | "error" | "uploaded";
+
+export interface AnnotationSelectionPayload {
+  content: string;
+  message_id: string;
+}
+
+// Note that those underscored fields are only used in the web side, they wil be
+// skipped in JSON.stringify(). Ex:
+//
+// JSON.stringify(AnnotationFilePayload, skipJsonUnderscore)
+export interface AnnotationFilePayload {
+  name: string;
+  status: FileStatus;
+  url: string;
+
+  // The origin file blob, used for retry.
+  _blob?: File;
+}
+
+export interface Annotation {
+  key: string;
+  type: AnnotationSourceType;
+  payload: AnnotationSelectionPayload | AnnotationFilePayload;
+}
 
 const FaviconIcon = ({ className }: { className?: string }) => {
   return (

@@ -1,6 +1,11 @@
 "use client";
 
 import { StreamingIcon } from "@mui-verse/ui/components/icons";
+import {
+  SelectionPopper,
+  SelectionProvider,
+  useSelectionContext,
+} from "@mui-verse/ui/components/selection";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   createContext,
@@ -16,6 +21,39 @@ import {
 import { Bubble, BubbleStreaming } from "./Bubble";
 import { useChatSession } from "./ChatSessionContext";
 import { Message } from "./types";
+
+function ChatPopper() {
+  const { selection } = useSelectionContext();
+  const { addAnnotations } = useChatSession();
+
+  const handleAdd = () => {
+    if (!selection) {
+      return;
+    }
+
+    addAnnotations([
+      {
+        key: crypto.randomUUID(),
+        type: "selection",
+        payload: {
+          content: selection.text,
+          message_id: selection.message_id,
+        },
+      },
+    ]);
+  };
+
+  return (
+    <SelectionPopper>
+      <div
+        onClick={handleAdd}
+        className="chat-popper cursor-pointer rounded-full bg-white px-3.5 py-2 text-sm"
+      >
+        Add to chat
+      </div>
+    </SelectionPopper>
+  );
+}
 
 type FetchFunc = (params: {
   before?: string;
@@ -406,25 +444,28 @@ export function ChatListView({
             <StreamingIcon />
           </div>
         )}
-        {virtualItems.map((vi) => {
-          const message = messages[vi.index];
-          return (
-            <div
-              key={vi.key}
-              data-index={vi.index}
-              ref={virtualizer.measureElement}
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                width: "100%",
-                transform: `translateY(${vi.start}px)`,
-              }}
-            >
-              <Bubble message={message} className={bubbleClassName} />
-            </div>
-          );
-        })}
+        <SelectionProvider>
+          {virtualItems.map((vi) => {
+            const message = messages[vi.index];
+            return (
+              <div
+                key={vi.key}
+                data-index={vi.index}
+                ref={virtualizer.measureElement}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  transform: `translateY(${vi.start}px)`,
+                }}
+              >
+                <Bubble message={message} className={bubbleClassName} />
+              </div>
+            );
+          })}
+          <ChatPopper />
+        </SelectionProvider>
         <div
           ref={bottomSentinelRef}
           aria-hidden

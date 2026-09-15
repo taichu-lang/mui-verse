@@ -95,13 +95,14 @@ function Markdown({ children }: { children: string }) {
 }
 
 function BubbleUser({ className }: { className?: string }) {
-  const { content } = useBubble();
+  const { content, message_id } = useBubble();
 
   return (
     <div className="group flex w-full flex-col gap-1 pb-1">
       <div className="flex justify-end">
         <div
           data-role="user"
+          data-message-id={message_id}
           className={cn(
             "bg-action-hover flex max-w-[85%] rounded-[22px] px-3.5 py-2.5 text-base",
             className,
@@ -123,11 +124,13 @@ function BubbleAssistantError() {
 }
 
 function BubbleAssistant({ className }: { className?: string }) {
-  const { content, annotations, interrupted, hasError } = useBubble();
+  const { content, annotations, interrupted, hasError, message_id } =
+    useBubble();
 
   return (
     <div
       data-role="assistant"
+      data-message-id={message_id}
       className={cn(
         "flex w-full flex-col justify-start gap-2 pb-2.5",
         className,

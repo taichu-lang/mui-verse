@@ -2,6 +2,9 @@ export {
   AnnotationAvatarGroup,
   AnnotationSourceListView,
   useAnnotationSources,
+  type Annotation,
+  type AnnotationFilePayload,
+  type FileStatus,
 } from "./Annotation";
 export { useChat } from "./ChatContext";
 export { ChatListView, ChatListViewContainer } from "./ChatListView";
