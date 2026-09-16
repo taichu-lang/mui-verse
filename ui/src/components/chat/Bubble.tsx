@@ -2,7 +2,11 @@ import { StreamingIcon } from "@mui-verse/ui/components/icons";
 import { cn } from "@mui-verse/ui/utils/cn";
 import { Typography } from "@mui/material";
 import { Streamdown } from "streamdown";
-import { AnnotationAvatarGroup, SearchAnnotation } from "./Annotation";
+import {
+  AnnotationSourcesGroup,
+  SearchAnnotation,
+  useAnnotationListView,
+} from "./Annotation";
 import { BubbleActions, BubbleCopyAction } from "./BubbleAction";
 import { BubbleContextProvider, useBubble } from "./BubbleContext";
 import { useChatSession } from "./ChatSessionContext";
@@ -94,12 +98,61 @@ function Markdown({ children }: { children: string }) {
   );
 }
 
+function UserAnnotations() {
+  const { annotations } = useBubble();
+  const { setAnnotations } = useAnnotationListView();
+
+  if (!annotations || annotations.length === 0) {
+    return null;
+  }
+
+  let selections_total = 0,
+    files_total = 0;
+  for (const a of annotations) {
+    if (a.type === "selection") {
+      selections_total += 1;
+    } else {
+      files_total += 1;
+    }
+  }
+
+  const viewAnnotations = () => {
+    setAnnotations("attachments", annotations);
+  };
+
+  return (
+    <div
+      className="mb-1.5 flex w-fit cursor-pointer items-center rounded-full px-2.5 py-2 shadow-(--mui-shadow-border)"
+      onClick={viewAnnotations}
+    >
+      {selections_total > 0 && (
+        <div className="flex items-center gap-1">
+          <div className="bg-primary-light text-primary-500 flex h-4.5 w-4.5 items-center justify-center rounded-full">
+            {selections_total}
+          </div>
+          <span className="text-sm">annotations</span>
+        </div>
+      )}
+
+      {files_total > 0 && (
+        <div className="flex items-center gap-1">
+          <div className="bg-primary-light text-primary-500 flex h-4.5 w-4.5 items-center justify-center rounded-full">
+            {files_total}
+          </div>
+          <span className="text-sm">files</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BubbleUser({ className }: { className?: string }) {
   const { content, message_id } = useBubble();
 
   return (
     <div className="group flex w-full flex-col gap-1 pb-1">
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end">
+        <UserAnnotations />
         <div
           data-role="user"
           data-message-id={message_id}
@@ -143,7 +196,7 @@ function BubbleAssistant({ className }: { className?: string }) {
           <Markdown>{content}</Markdown>
           <BubbleActions role="assistant">
             <BubbleCopyAction />
-            <AnnotationAvatarGroup
+            <AnnotationSourcesGroup
               annotations={annotations}
               className="ml-2.5"
             />

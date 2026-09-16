@@ -16,12 +16,12 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import React, { useImperativeHandle, useRef, useState } from "react";
+import { useChatSession } from "./ChatSessionContext";
 import {
   Annotation,
   AnnotationFilePayload,
   AnnotationSelectionPayload,
-} from "./Annotation";
-import { useChatSession } from "./ChatSessionContext";
+} from "./types";
 
 type SendMessageFunc = (
   text: string,
@@ -32,6 +32,12 @@ export interface SenderHandler {
   resend: (text: string) => Promise<void>;
 }
 
+export type AnnotationOperator = "retry" | "delete";
+type AnnotationAction = (
+  annotation: Annotation,
+  operator: AnnotationOperator,
+) => void;
+
 export function Sender({
   minRows = 3,
   maxRows,
@@ -41,7 +47,7 @@ export function Sender({
   inputClassName,
   placeholder,
   available = true,
-  onRetryUpload,
+  onAnnotationAction,
   ref,
 }: {
   minRows?: number;
@@ -52,13 +58,22 @@ export function Sender({
   inputClassName?: string;
   placeholder?: string;
   available?: boolean; // Enable user to customize, e.g.: based on quota balance.
-  onRetryUpload: (annotation: Annotation) => void;
+  onAnnotationAction: AnnotationAction;
   ref?: React.Ref<SenderHandler>;
 }) {
-  const { pending, stopStreaming, streaming } = useChatSession();
+  const { pending, stopStreaming, streaming, annotations } = useChatSession();
   const [text, setText] = useState<string>("");
   const abortCtrlRef = useRef<AbortController>(null);
-  const disabled = !available || !text || pending;
+  const uncompletedAnnotation =
+    annotations.filter((a) => {
+      if (a.type === "file" || a.type === "image") {
+        const payload = a.payload as AnnotationFilePayload;
+        return payload.status !== "uploaded";
+      }
+
+      return false;
+    }).length > 0;
+  const disabled = !available || !text || pending || uncompletedAnnotation;
 
   const handleSend = async () => {
     if (disabled) {
@@ -99,7 +114,7 @@ export function Sender({
 
   return (
     <div className={cn("bg-action-hover flex flex-col rounded-3xl", className)}>
-      <AnnotationsView onRetry={onRetryUpload} />
+      <AnnotationsView onAction={onAnnotationAction} />
       <div
         className={cn(
           "flex w-full flex-col overflow-y-auto rounded-3xl bg-white",
@@ -168,41 +183,44 @@ export function Sender({
 }
 
 function SelectionView({ selections }: { selections: Annotation[] }) {
-  const { removeAllAnnotations, removeAnnotation } = useChatSession();
+  const { removeAnnotation } = useChatSession();
 
   if (selections.length === 0) {
     return null;
   }
 
+  const removeAllSelections = () => {
+    selections.forEach((a) => removeAnnotation(a));
+  };
+
   return (
     <Popover side="top" align="start">
       <PopoverTrigger>
-        <div className="group relative flex w-fit items-center gap-1.5 rounded-[10px] bg-white px-2.5 py-2">
+        <div className="group relative flex w-fit items-center gap-1.5 rounded-[14px] bg-white px-2.5 py-2">
           <MessageCircleMoreIcon className="h-4.5 w-4.5 min-w-0 shrink-0" />
           <p className="truncate text-sm">
             {selections.length}{" "}
             {selections.length === 1 ? "annotation" : "annotations"}
           </p>
-          <div
-            className={cn(
-              "absolute top-0 right-0 h-8 w-11 justify-end rounded-r-[10px] pr-1.5",
-              "hidden group-hover:flex",
-              "group-hover:bg-[linear-gradient(90deg,rgba(255,255,255,0)_0%,#FFFFFF_35.23%)]",
-            )}
-          >
-            <IconGhostButton onClick={removeAllAnnotations}>
-              <XIcon className="h-4.5 w-4.5" strokeWidth={1.2} />
+          <div className="z-navbar absolute -top-1.5 -right-1.5 hidden group-hover:block">
+            <IconGhostButton
+              className="h-4.5 w-4.5 bg-gray-950"
+              onClick={removeAllSelections}
+            >
+              <XIcon className="h-3 w-3 text-white" />
             </IconGhostButton>
           </div>
         </div>
       </PopoverTrigger>
-      <PopoverContent sx={{ marginTop: "-6px" }}>
+      <PopoverContent
+        sx={{ marginTop: "-6px", borderRadius: "14px", maxHeight: "400px" }}
+      >
         <div className="flex flex-col gap-3 px-5 py-3">
           {selections.map((a, idx) => (
             <React.Fragment key={a.key}>
-              <div className="relative flex max-w-86 min-w-30 flex-col gap-1 text-start">
+              <div className="group relative flex max-w-86 min-w-30 flex-col gap-1 text-start">
                 <IconGhostButton
-                  className="absolute top-0 right-0"
+                  className="absolute top-0 right-0 opacity-0 group-hover:opacity-100"
                   onClick={() => removeAnnotation(a)}
                 >
                   <XIcon
@@ -229,10 +247,10 @@ function SelectionView({ selections }: { selections: Annotation[] }) {
 
 function AnnotationImageView({
   annotation,
-  onRetry,
+  onAction,
 }: {
   annotation: Annotation;
-  onRetry: (annotation: Annotation) => void;
+  onAction: AnnotationAction;
 }) {
   const payload = annotation.payload as AnnotationFilePayload;
   const canDelete = payload.status === "error" || payload.status === "uploaded";
@@ -254,7 +272,7 @@ function AnnotationImageView({
         )}
         {payload.status === "error" && (
           <div className="absolute inset-0 flex items-center justify-center bg-[#84848480]">
-            <IconGhostButton onClick={() => onRetry(annotation)}>
+            <IconGhostButton onClick={() => onAction(annotation, "retry")}>
               <RotateCcwIcon className="h-6 w-6 text-white" />
             </IconGhostButton>
           </div>
@@ -262,7 +280,10 @@ function AnnotationImageView({
       </div>
       {canDelete && (
         <div className="z-navbar absolute -top-1 -right-1 hidden group-hover:block">
-          <IconGhostButton className="h-4.5 w-4.5 bg-gray-950">
+          <IconGhostButton
+            className="h-4.5 w-4.5 bg-gray-950"
+            onClick={() => onAction(annotation, "delete")}
+          >
             <XIcon className="h-3 w-3 text-white" />
           </IconGhostButton>
         </div>
@@ -273,10 +294,10 @@ function AnnotationImageView({
 
 function AnnotationFileView({
   annotation,
-  onRetry,
+  onAction,
 }: {
   annotation: Annotation;
-  onRetry: (annotation: Annotation) => void;
+  onAction: AnnotationAction;
 }) {
   const payload = annotation.payload as AnnotationFilePayload;
   const canDelete = payload.status === "error" || payload.status === "uploaded";
@@ -291,7 +312,7 @@ function AnnotationFileView({
           )}
           {payload.status === "error" && (
             <div className="absolute inset-0 flex items-center bg-[#84848480]">
-              <IconGhostButton onClick={() => onRetry(annotation)}>
+              <IconGhostButton onClick={() => onAction(annotation, "retry")}>
                 <RotateCcwIcon className="mx-auto h-4.5 w-4.5 text-white" />
               </IconGhostButton>
             </div>
@@ -299,7 +320,10 @@ function AnnotationFileView({
         </div>
         {canDelete && (
           <div className="z-navbar absolute -top-1.5 -right-1.5 hidden group-hover:block">
-            <IconGhostButton className="h-4.5 w-4.5 bg-gray-950">
+            <IconGhostButton
+              className="h-4.5 w-4.5 bg-gray-950"
+              onClick={() => onAction(annotation, "delete")}
+            >
               <XIcon className="h-3 w-3 text-white" />
             </IconGhostButton>
           </div>
@@ -309,11 +333,7 @@ function AnnotationFileView({
   );
 }
 
-function AnnotationsView({
-  onRetry,
-}: {
-  onRetry: (annotation: Annotation) => void;
-}) {
+function AnnotationsView({ onAction }: { onAction: AnnotationAction }) {
   const { annotations } = useChatSession();
 
   if (annotations.length === 0) {
@@ -332,7 +352,7 @@ function AnnotationsView({
               <AnnotationImageView
                 annotation={a}
                 key={a.key}
-                onRetry={onRetry}
+                onAction={onAction}
               />
             );
 
@@ -341,7 +361,7 @@ function AnnotationsView({
               <AnnotationFileView
                 annotation={a}
                 key={a.key}
-                onRetry={onRetry}
+                onAction={onAction}
               />
             );
 

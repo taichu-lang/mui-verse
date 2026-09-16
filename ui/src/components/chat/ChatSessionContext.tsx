@@ -2,8 +2,12 @@
 
 import { createContext, useContext, useState } from "react";
 import { createStore, StoreApi, useStore } from "zustand";
-import { Message } from "./types";
-import { Annotation, AnnotationFilePayload, FileStatus } from "./Annotation";
+import {
+  Annotation,
+  AnnotationFilePayload,
+  FileStatus,
+  Message,
+} from "./types";
 
 type RenderAssistantErrorFunc = () => React.ReactNode;
 
