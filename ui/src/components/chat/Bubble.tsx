@@ -7,10 +7,14 @@ import {
   SearchAnnotation,
   useAnnotationListView,
 } from "./Annotation";
-import { BubbleActions, BubbleCopyAction } from "./BubbleAction";
+import {
+  BubbleActions,
+  BubbleBranchAction,
+  BubbleCopyAction,
+} from "./BubbleAction";
 import { BubbleContextProvider, useBubble } from "./BubbleContext";
 import { useChatSession } from "./ChatSessionContext";
-import { Message } from "./types";
+import { Message, onBubbleAction } from "./types";
 
 function Markdown({ children }: { children: string }) {
   return (
@@ -196,6 +200,7 @@ function BubbleAssistant({ className }: { className?: string }) {
           <Markdown>{content}</Markdown>
           <BubbleActions role="assistant">
             <BubbleCopyAction />
+            <BubbleBranchAction />
             <AnnotationSourcesGroup
               annotations={annotations}
               className="ml-2.5"
@@ -215,20 +220,28 @@ function BubbleAssistant({ className }: { className?: string }) {
 export function Bubble({
   message,
   className,
+  onBubbleAction,
 }: {
   message: Message;
   className?: string;
+  onBubbleAction?: onBubbleAction;
 }) {
   switch (message.role) {
     case "user":
       return (
-        <BubbleContextProvider message={message}>
+        <BubbleContextProvider
+          message={message}
+          onBubbleAction={onBubbleAction}
+        >
           <BubbleUser className={className} />
         </BubbleContextProvider>
       );
     case "assistant":
       return (
-        <BubbleContextProvider message={message}>
+        <BubbleContextProvider
+          message={message}
+          onBubbleAction={onBubbleAction}
+        >
           <BubbleAssistant className={className} />
         </BubbleContextProvider>
       );

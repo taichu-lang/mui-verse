@@ -1,7 +1,11 @@
 import { createContext, useContext } from "react";
-import { Message } from "./types";
+import { Message, onBubbleAction } from "./types";
 
-const BubbleContext = createContext<Message | null>(null);
+interface BubbleContextValue extends Message {
+  onBubbleAction?: onBubbleAction;
+}
+
+const BubbleContext = createContext<BubbleContextValue | null>(null);
 
 export function useBubble() {
   const ctx = useContext(BubbleContext);
@@ -12,15 +16,20 @@ export function useBubble() {
   return ctx;
 }
 
-// Use BubbleContextProvider to share message between Bubble and BubbleActions.
+// Use BubbleContextProvider to share message and onBubbleAction between
+// Bubble and BubbleActions.
 export function BubbleContextProvider({
   message,
+  onBubbleAction,
   children,
 }: {
   message: Message;
+  onBubbleAction?: onBubbleAction;
   children: React.ReactNode;
 }) {
   return (
-    <BubbleContext.Provider value={message}>{children}</BubbleContext.Provider>
+    <BubbleContext.Provider value={{ ...message, onBubbleAction }}>
+      {children}
+    </BubbleContext.Provider>
   );
 }

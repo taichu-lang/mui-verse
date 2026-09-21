@@ -59,3 +59,9 @@ export interface AnnotationSearchPayload {
   site_name?: string;
   icon?: string;
 }
+
+export type BubbleOperator = "branch";
+export type onBubbleAction = (
+  message: Message,
+  operator: BubbleOperator,
+) => void;

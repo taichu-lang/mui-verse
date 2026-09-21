@@ -1,5 +1,6 @@
 export { AvatarCard } from "./AvatarCard";
 export { DataItem } from "./DataItem";
+export { ImageView } from "./ImageView";
 export {
   InfiniteScrollView,
   type InfinitePage,

@@ -1,6 +1,7 @@
 "use client";
 
 import { IconGhostButton } from "@mui-verse/ui/components/buttons";
+import { ImageView } from "@mui-verse/ui/components/data";
 import {
   Popover,
   PopoverContent,
@@ -9,7 +10,6 @@ import {
 import { cn } from "@mui-verse/ui/utils/cn";
 import { Avatar, AvatarGroup, Divider, Drawer } from "@mui/material";
 import { FileTextIcon, XIcon } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { create } from "zustand";
 import {
@@ -289,7 +289,7 @@ function AnnotationAttachments() {
               const payload = f.payload as AnnotationFilePayload;
               if (f.type === "image") {
                 return (
-                  <Image
+                  <ImageView
                     key={payload.url}
                     src={payload.url}
                     alt={payload.name}

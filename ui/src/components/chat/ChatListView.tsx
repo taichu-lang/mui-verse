@@ -6,7 +6,7 @@ import {
   SelectionProvider,
   useSelectionContext,
 } from "@mui-verse/ui/components/selection";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualizer, useWindowVirtualizer } from "@tanstack/react-virtual";
 import {
   createContext,
   useCallback,
@@ -20,7 +20,7 @@ import {
 } from "react";
 import { Bubble, BubbleStreaming } from "./Bubble";
 import { useChatSession } from "./ChatSessionContext";
-import { Message } from "./types";
+import { Message, onBubbleAction } from "./types";
 
 function ChatPopper() {
   const { selection } = useSelectionContext();
@@ -75,6 +75,7 @@ export function ChatListView({
   initialHasMoreOlder = false,
   initialHasMoreNewer = false,
   initialScrollTo,
+  onBubbleAction,
 }: {
   fetch: FetchFunc;
   handleRef?: React.Ref<ChatListViewHandle>;
@@ -88,6 +89,7 @@ export function ChatListView({
   // hydrated `messages`; ids not found in the array are ignored (no scroll).
   // Only consulted on mount — later changes are not observed.
   initialScrollTo?: number;
+  onBubbleAction?: onBubbleAction;
 }) {
   const { pending, messages, prepend, append, reset } = useChatSession();
 
@@ -460,7 +462,11 @@ export function ChatListView({
                   transform: `translateY(${vi.start}px)`,
                 }}
               >
-                <Bubble message={message} className={bubbleClassName} />
+                <Bubble
+                  message={message}
+                  className={bubbleClassName}
+                  onBubbleAction={onBubbleAction}
+                />
               </div>
             );
           })}
@@ -497,6 +503,77 @@ export function ChatListView({
         ref={endRef}
         className="scroll-mb-(--chat-sender-offset,0px)"
       />
+    </div>
+  );
+}
+
+export function ChatListViewReadOnly({
+  messages,
+  bubbleClassName,
+}: {
+  messages: Message[];
+  bubbleClassName?: string;
+}) {
+  // React Compiler doesn't know useWindowVirtualizer returns a mutable
+  // object (only useVirtualizer is on its known-incompatible list, see the
+  // disable comment below), so it wrongly caches getVirtualItems() keyed on
+  // the virtualizer's stable identity. That cache is seeded on the first
+  // render — before the window rect is measured, so getVirtualItems() is
+  // still [] — and never refreshed once the virtualizer measures and
+  // rerenders on its own, since none of this component's tracked props
+  // changed. On a hard refresh (a single hydration pass, no extra renders
+  // to paper over it) this leaves virtualItems permanently empty.
+  "use no memo";
+
+  // Scroll area is the whole page (window), not this component's own
+  // container — used for the read-only share page. scrollMargin offsets the
+  // virtualizer's item positions by however far this container sits below
+  // the top of the document (e.g. title/description rendered above it).
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  useLayoutEffect(() => {
+    setScrollMargin(containerRef.current?.offsetTop ?? 0);
+  }, []);
+
+  const virtualizer = useWindowVirtualizer({
+    count: messages.length,
+    estimateSize: () => 120,
+    overscan: 5,
+    getItemKey: (index) => messages[index].message_id,
+    scrollMargin,
+  });
+
+  const virtualItems = virtualizer.getVirtualItems();
+
+  return (
+    <div ref={containerRef} className="flex flex-1 flex-col">
+      <div
+        style={{
+          height: `${virtualizer.getTotalSize()}px`,
+          position: "relative",
+          width: "100%",
+        }}
+      >
+        {virtualItems.map((vi) => {
+          const message = messages[vi.index];
+          return (
+            <div
+              key={vi.key}
+              data-index={vi.index}
+              ref={virtualizer.measureElement}
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "100%",
+                transform: `translateY(${vi.start - virtualizer.options.scrollMargin}px)`,
+              }}
+            >
+              <Bubble message={message} className={bubbleClassName} />
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

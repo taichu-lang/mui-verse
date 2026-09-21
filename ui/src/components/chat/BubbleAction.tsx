@@ -1,8 +1,14 @@
-import { ClipboardButton } from "@mui-verse/ui/components/buttons";
+import {
+  ClipboardButton,
+  IconGhostButton,
+} from "@mui-verse/ui/components/buttons";
 import { copyToClipboard } from "@mui-verse/ui/utils/clipboard";
 import { cn } from "@mui-verse/ui/utils/cn";
+import { Tooltip } from "@mui/material";
+import { SplitIcon } from "lucide-react";
 import { useBubble } from "./BubbleContext";
 import { MessageRole } from "./types";
+import { useChatSession } from "./ChatSessionContext";
 
 export function BubbleCopyAction() {
   const { content } = useBubble();
@@ -17,6 +23,26 @@ export function BubbleCopyAction() {
       className="hover:bg-action-hover h-8 w-8"
       onClick={handleCopy}
     />
+  );
+}
+
+export function BubbleBranchAction() {
+  const { onBubbleAction, ...message } = useBubble();
+  const { viewMode } = useChatSession();
+
+  if (viewMode === "readonly") {
+    return null;
+  }
+
+  return (
+    <Tooltip title="Branch in new chat">
+      <IconGhostButton
+        onClick={() => onBubbleAction?.(message, "branch")}
+        className="hover:bg-action-hover h-8 w-8"
+      >
+        <SplitIcon className="h-4.5 w-4.5 rotate-90" strokeWidth={1.2} />
+      </IconGhostButton>
+    </Tooltip>
   );
 }
 

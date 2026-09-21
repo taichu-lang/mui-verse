@@ -13,6 +13,8 @@ type RenderAssistantErrorFunc = () => React.ReactNode;
 
 type StopReason = "interrupted" | "error" | "done";
 
+type ViewMode = "default" | "readonly";
+
 /**
  * Connection-scoped state for one open conversation.
  *
@@ -44,6 +46,9 @@ type StopReason = "interrupted" | "error" | "done";
  * remount.
  */
 export interface ChatSessionValue {
+  // Those messages should be readonly if loading from 'share' or 'branch'.
+  viewMode?: ViewMode;
+
   // The reason to have two state flags is that the conversation can only be
   // interrupted after the first chunk is received. So use `pending` to avoid
   // double input, and `streaming` to control interruption.
@@ -65,6 +70,8 @@ export interface ChatSessionValue {
   renderAssistantError: RenderAssistantErrorFunc | null;
 
   annotations: Annotation[];
+
+  setViewMode: (mode: ViewMode) => void;
 
   // The streaming might be stopped in three cases:
   //
@@ -117,6 +124,10 @@ const createChatSessionStore = () =>
     loadingOlder: false,
     renderAssistantError: null,
     annotations: [],
+
+    setViewMode: (mode: ViewMode) => {
+      set({ viewMode: mode });
+    },
 
     // Client uses AbortController to interrupt the streaming. Once the
     // AbortController is aborted, client drops the connection, which means
