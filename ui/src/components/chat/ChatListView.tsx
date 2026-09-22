@@ -76,6 +76,7 @@ export function ChatListView({
   initialHasMoreNewer = false,
   initialScrollTo,
   onBubbleAction,
+  scrollPositionListener,
 }: {
   fetch: FetchFunc;
   handleRef?: React.Ref<ChatListViewHandle>;
@@ -90,6 +91,10 @@ export function ChatListView({
   // Only consulted on mount — later changes are not observed.
   initialScrollTo?: number;
   onBubbleAction?: onBubbleAction;
+  // Fired whenever the scroll container's "at (near) bottom" state changes,
+  // for callers that render UI outside this list (e.g. a "jump to latest"
+  // button) and need to know without holding a ref into the DOM.
+  scrollPositionListener?: (bottom: boolean) => void;
 }) {
   const { pending, messages, prepend, append, reset } = useChatSession();
 
@@ -170,6 +175,36 @@ export function ChatListView({
   const stickToEnd = useCallback(() => {
     endRef.current?.scrollIntoView({ behavior: "instant", block: "end" });
   }, []);
+
+  // Notify the caller whenever the scroll container's "at bottom" state
+  // changes, so a consumer with no direct handle to this ChatListView (e.g.
+  // a "jump to latest" button rendered next to the sender) can show/hide
+  // itself. Re-checked on every scroll and whenever the rendered message
+  // area resizes — content growing below the current viewport (e.g. a
+  // streaming reply) should flip this to false even if the user hasn't
+  // scrolled.
+  useEffect(() => {
+    if (!scrollElement || !messageAreaRef.current || !scrollPositionListener)
+      return;
+
+    const BOTTOM_THRESHOLD = 24;
+    const update = () => {
+      const distance =
+        scrollElement.scrollHeight -
+        scrollElement.scrollTop -
+        scrollElement.clientHeight;
+      scrollPositionListener(distance <= BOTTOM_THRESHOLD);
+    };
+
+    update();
+    scrollElement.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(messageAreaRef.current);
+    return () => {
+      scrollElement.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, [scrollElement, scrollPositionListener]);
 
   // Search-jump: snapshot the requested Message.id on mount. Consuming it as
   // a ref (not a live prop read) means later prop changes don't re-trigger
