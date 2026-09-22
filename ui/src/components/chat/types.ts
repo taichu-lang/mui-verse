@@ -22,6 +22,7 @@ export interface MessageAnnotation {
     | AnnotationSelectionPayload
     | AnnotationFilePayload
     | AnnotationSearchPayload;
+  owner: number;
 }
 
 export type AnnotationSourceType =

@@ -1,6 +1,7 @@
 import { StreamingIcon } from "@mui-verse/ui/components/icons";
 import { cn } from "@mui-verse/ui/utils/cn";
 import { Typography } from "@mui/material";
+import { FileTextIcon, MessageCircleMoreIcon } from "lucide-react";
 import { Streamdown } from "streamdown";
 import {
   AnnotationSourcesGroup,
@@ -15,6 +16,7 @@ import {
 import { BubbleContextProvider, useBubble } from "./BubbleContext";
 import { useChatSession } from "./ChatSessionContext";
 import { Message, onBubbleAction } from "./types";
+import { useTranslations } from "next-intl";
 
 function Markdown({ children }: { children: string }) {
   return (
@@ -103,8 +105,10 @@ function Markdown({ children }: { children: string }) {
 }
 
 function UserAnnotations() {
+  const t = useTranslations();
   const { annotations } = useBubble();
   const { setAnnotations } = useAnnotationListView();
+  const { viewMode } = useChatSession();
 
   if (!annotations || annotations.length === 0) {
     return null;
@@ -115,35 +119,47 @@ function UserAnnotations() {
   for (const a of annotations) {
     if (a.type === "selection") {
       selections_total += 1;
-    } else {
+    }
+
+    if (a.type === "file" || a.type === "image") {
       files_total += 1;
     }
   }
 
   const viewAnnotations = () => {
+    if (viewMode === "readonly") {
+      return;
+    }
+
     setAnnotations("attachments", annotations);
   };
 
   return (
     <div
-      className="mb-1.5 flex w-fit cursor-pointer items-center rounded-full px-2.5 py-2 shadow-(--mui-shadow-border)"
+      className="mb-1.5 flex w-fit cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-2 shadow-(--mui-shadow-border)"
       onClick={viewAnnotations}
     >
       {selections_total > 0 && (
-        <div className="flex items-center gap-1">
-          <div className="bg-primary-light text-primary-500 flex h-4.5 w-4.5 items-center justify-center rounded-full">
-            {selections_total}
-          </div>
-          <span className="text-sm">annotations</span>
+        <div className="flex items-center gap-1.5">
+          <MessageCircleMoreIcon className="h-4.5 w-4.5" />
+          <span className="text-sm">
+            {selections_total}{" "}
+            {selections_total === 1
+              ? t("annotation.selection.unit")
+              : t("annotation.selection.units")}
+          </span>
         </div>
       )}
 
       {files_total > 0 && (
-        <div className="flex items-center gap-1">
-          <div className="bg-primary-light text-primary-500 flex h-4.5 w-4.5 items-center justify-center rounded-full">
-            {files_total}
-          </div>
-          <span className="text-sm">files</span>
+        <div className="flex items-center gap-1.5">
+          <FileTextIcon className="h-4.5 w-4.5" />
+          <span className="text-sm">
+            {files_total}{" "}
+            {files_total === 1
+              ? t("annotation.file.unit")
+              : t("annotation.file.units")}
+          </span>
         </div>
       )}
     </div>

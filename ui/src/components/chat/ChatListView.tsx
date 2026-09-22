@@ -21,8 +21,10 @@ import {
 import { Bubble, BubbleStreaming } from "./Bubble";
 import { useChatSession } from "./ChatSessionContext";
 import { Message, onBubbleAction } from "./types";
+import { useTranslations } from "next-intl";
 
 function ChatPopper() {
+  const t = useTranslations();
   const { selection } = useSelectionContext();
   const { addAnnotations } = useChatSession();
 
@@ -49,7 +51,7 @@ function ChatPopper() {
         onClick={handleAdd}
         className="chat-popper cursor-pointer rounded-full bg-white px-3.5 py-2 text-sm"
       >
-        Add to chat
+        {t("annotation.selection.add")}
       </div>
     </SelectionPopper>
   );

@@ -22,6 +22,7 @@ import {
   AnnotationFilePayload,
   AnnotationSelectionPayload,
 } from "./types";
+import { useTranslations } from "next-intl";
 
 type SendMessageFunc = (
   text: string,
@@ -183,6 +184,7 @@ export function Sender({
 }
 
 function SelectionView({ selections }: { selections: Annotation[] }) {
+  const t = useTranslations();
   const { removeAnnotation } = useChatSession();
 
   if (selections.length === 0) {
@@ -200,7 +202,9 @@ function SelectionView({ selections }: { selections: Annotation[] }) {
           <MessageCircleMoreIcon className="h-4.5 w-4.5 min-w-0 shrink-0" />
           <p className="truncate text-sm">
             {selections.length}{" "}
-            {selections.length === 1 ? "annotation" : "annotations"}
+            {selections.length === 1
+              ? t("annotation.selection.unit")
+              : t("annotation.selection.units")}
           </p>
           <div className="z-navbar absolute -top-1.5 -right-1.5 hidden group-hover:block">
             <IconGhostButton
@@ -230,7 +234,8 @@ function SelectionView({ selections }: { selections: Annotation[] }) {
                 </IconGhostButton>
                 <p className="text-text-secondary text-xs">
                   {idx + 1}
-                  {". Selected text:"}
+                  {". "}
+                  {t("annotation.selection.selectedText")}
                 </p>
                 <p className="text-sm">
                   {(a.payload as AnnotationSelectionPayload).content}

@@ -1,25 +1,17 @@
 "use client";
 
-import { IconGhostButton } from "@mui-verse/ui/components/buttons";
-import { ImageView } from "@mui-verse/ui/components/data";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@mui-verse/ui/components/navigation";
 import { cn } from "@mui-verse/ui/utils/cn";
-import { Avatar, AvatarGroup, Divider, Drawer } from "@mui/material";
-import { FileTextIcon, XIcon } from "lucide-react";
+import { Avatar, AvatarGroup } from "@mui/material";
 import Link from "next/link";
 import { create } from "zustand";
-import {
-  AnnotationFilePayload,
-  AnnotationSearchPayload,
-  AnnotationSelectionPayload,
-  MessageAnnotation,
-} from "./types";
+import { AnnotationSearchPayload, MessageAnnotation } from "./types";
 
-const FaviconIcon = ({ className }: { className?: string }) => {
+export const FaviconIcon = ({ className }: { className?: string }) => {
   return (
     <svg
       width="14"
@@ -129,7 +121,7 @@ export function SearchAnnotation({
   );
 }
 
-function keyOfAnnotation(annotation: MessageAnnotation): string {
+export function keyOfAnnotation(annotation: MessageAnnotation): string {
   // The client side will accept message annotations before the server side
   // saves them into database. In that case, `annotation.id` is 0.
   if (annotation.id > 0) {
@@ -208,159 +200,3 @@ export const useAnnotationListView = create<AnnotationValue>()((set) => ({
     set({ type, annotations, open: annotations.length > 0 }),
   clearAnnotations: () => set({ annotations: [], open: false }),
 }));
-
-function AnnotationSources() {
-  const { annotations } = useAnnotationListView();
-
-  return (
-    <>
-      <Divider flexItem />
-      <div className="m-2.5 flex-1 overflow-y-auto">
-        {annotations.map((annotation) => {
-          const payload = annotation.payload as AnnotationSearchPayload;
-          const uri = new URL(payload.url);
-          const host = uri.hostname;
-
-          return (
-            <Link
-              key={keyOfAnnotation(annotation)}
-              href={payload.url}
-              className="hover:bg-action-hover flex flex-col items-baseline rounded-[14px] p-2.5"
-              target="_blank"
-            >
-              <div className="flex items-center gap-2">
-                <FaviconIcon className="h-4 w-4" />
-                <span className="text-xs">{host}</span>
-              </div>
-              <span className="mt-2.5 text-sm font-medium">
-                {payload.title}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-    </>
-  );
-}
-
-function AnnotationAttachments() {
-  const { annotations } = useAnnotationListView();
-
-  const selections: MessageAnnotation[] = [];
-  const files: MessageAnnotation[] = [];
-  for (const annotation of annotations) {
-    if (annotation.type === "selection") {
-      selections.push(annotation);
-    } else {
-      files.push(annotation);
-    }
-  }
-
-  return (
-    <div>
-      {selections.length > 0 && (
-        <>
-          <Divider flexItem />
-          <div className="m-5 flex flex-col gap-5">
-            <span className="text-sm">Annotations</span>
-            {selections.map((s, idx) => (
-              <div
-                key={`${s.message_id}-anno-${idx}`}
-                className="flex flex-col gap-1"
-              >
-                <span className="text-text-secondary text-xs">
-                  {idx + 1}
-                  {". Selected text:"}
-                </span>
-                <span className="text-sm">
-                  {(s.payload as AnnotationSelectionPayload).content}
-                </span>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-      {files.length > 0 && (
-        <>
-          <Divider flexItem />
-          <div className="m-5 flex flex-col gap-4">
-            <span className="mb-1 text-sm">Files</span>
-            {files.map((f) => {
-              const payload = f.payload as AnnotationFilePayload;
-              if (f.type === "image") {
-                return (
-                  <ImageView
-                    key={payload.url}
-                    src={payload.url}
-                    alt={payload.name}
-                    width={320}
-                    height={240}
-                    sizes="100vw"
-                    className="h-auto w-full rounded-[20px]"
-                  />
-                );
-              }
-
-              return (
-                <div
-                  key={payload.url}
-                  className="flex items-center gap-4 rounded-[20px] px-4 py-2.5 shadow-(--mui-shadow-border)"
-                >
-                  <FileTextIcon className="h-6 w-6" />
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <span className="truncate text-sm">{payload.name}</span>
-                    <span className="text-text-secondary text-xs">PDF</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-export function AnnotationListView({ width }: { width: string | number }) {
-  const { type, open, clearAnnotations } = useAnnotationListView();
-  const paperWidth = open ? width : 0;
-
-  const handleClose = () => {
-    clearAnnotations();
-  };
-
-  return (
-    <Drawer
-      open={open}
-      variant="persistent"
-      onClose={handleClose}
-      sx={{
-        width: paperWidth,
-        flexShrink: 0,
-        height: "100%",
-        "& .MuiDrawer-paper": {
-          width: paperWidth,
-          boxSizing: "border-box",
-          border: 0,
-          background: "transparent",
-        },
-        boxShadow: "inset 1px 0 0 0 var(--mui-palette-divider)",
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-      }}
-      anchor="right"
-    >
-      <div className="mx-5 flex h-15 items-center justify-between">
-        <span className="text-lg">
-          {type === "sources" ? "Sources" : "Attachments"}
-        </span>
-        <IconGhostButton onClick={handleClose}>
-          <XIcon className="h-4.5 w-4.5" />
-        </IconGhostButton>
-      </div>
-
-      {type === "sources" ? <AnnotationSources /> : <AnnotationAttachments />}
-    </Drawer>
-  );
-}

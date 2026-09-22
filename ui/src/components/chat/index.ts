@@ -1,4 +1,9 @@
-export { AnnotationListView, AnnotationSourcesGroup } from "./Annotation";
+export {
+  AnnotationSourcesGroup,
+  FaviconIcon,
+  keyOfAnnotation,
+  useAnnotationListView,
+} from "./Annotation";
 export { useChat } from "./ChatContext";
 export {
   ChatListView,
@@ -11,9 +16,11 @@ export { Sender, type AnnotationOperator, type SenderHandler } from "./Sender";
 export type {
   Annotation,
   AnnotationFilePayload,
+  AnnotationSearchPayload,
+  AnnotationSelectionPayload,
+  BubbleOperator,
   FileStatus,
   Message,
   MessageAnnotation,
   MessageRole,
-  BubbleOperator,
 } from "./types";
