@@ -6,9 +6,10 @@ import { copyToClipboard } from "@mui-verse/ui/utils/clipboard";
 import { cn } from "@mui-verse/ui/utils/cn";
 import { Tooltip } from "@mui/material";
 import { SplitIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useBubble } from "./BubbleContext";
-import { MessageRole } from "./types";
 import { useChatSession } from "./ChatSessionContext";
+import { MessageRole } from "./types";
 
 export function BubbleCopyAction() {
   const { content } = useBubble();
@@ -27,6 +28,7 @@ export function BubbleCopyAction() {
 }
 
 export function BubbleBranchAction() {
+  const t = useTranslations();
   const { onBubbleAction, ...message } = useBubble();
   const { viewMode } = useChatSession();
 
@@ -35,7 +37,7 @@ export function BubbleBranchAction() {
   }
 
   return (
-    <Tooltip title="Branch in new chat">
+    <Tooltip title={t("chat.bubble.branch")}>
       <IconGhostButton
         onClick={() => onBubbleAction?.(message, "branch")}
         className="hover:bg-action-hover h-8 w-8"
