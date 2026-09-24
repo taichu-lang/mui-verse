@@ -6,7 +6,7 @@ import {
   SelectionProvider,
   useSelectionContext,
 } from "@mui-verse/ui/components/selection";
-import { useVirtualizer, useWindowVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   createContext,
   useCallback,
@@ -551,39 +551,29 @@ export function ChatListViewReadOnly({
   messages: Message[];
   bubbleClassName?: string;
 }) {
-  // React Compiler doesn't know useWindowVirtualizer returns a mutable
-  // object (only useVirtualizer is on its known-incompatible list, see the
-  // disable comment below), so it wrongly caches getVirtualItems() keyed on
-  // the virtualizer's stable identity. That cache is seeded on the first
-  // render — before the window rect is measured, so getVirtualItems() is
-  // still [] — and never refreshed once the virtualizer measures and
-  // rerenders on its own, since none of this component's tracked props
-  // changed. On a hard refresh (a single hydration pass, no extra renders
-  // to paper over it) this leaves virtualItems permanently empty.
-  "use no memo";
+  // Owns its own scroll container (a state-backed ref, not a plain useRef —
+  // useVirtualizer needs the element identity change to trigger a
+  // re-render so it can attach its scroll listeners) instead of relying on
+  // window scroll, since the root layout pins <main> to h-screen
+  // overflow-hidden and window scrolling is never actually available here.
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(
+    null,
+  );
 
-  // Scroll area is the whole page (window), not this component's own
-  // container — used for the read-only share page. scrollMargin offsets the
-  // virtualizer's item positions by however far this container sits below
-  // the top of the document (e.g. title/description rendered above it).
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [scrollMargin, setScrollMargin] = useState(0);
-  useLayoutEffect(() => {
-    setScrollMargin(containerRef.current?.offsetTop ?? 0);
-  }, []);
-
-  const virtualizer = useWindowVirtualizer({
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const virtualizer = useVirtualizer({
     count: messages.length,
+    getScrollElement: () => scrollElement,
     estimateSize: () => 120,
     overscan: 5,
     getItemKey: (index) => messages[index].message_id,
-    scrollMargin,
+    useFlushSync: false,
   });
 
   const virtualItems = virtualizer.getVirtualItems();
 
   return (
-    <div ref={containerRef} className="flex flex-1 flex-col">
+    <div ref={setScrollElement} className="min-h-0 flex-1 overflow-y-auto">
       <div
         style={{
           height: `${virtualizer.getTotalSize()}px`,
@@ -603,7 +593,7 @@ export function ChatListViewReadOnly({
                 top: 0,
                 left: 0,
                 width: "100%",
-                transform: `translateY(${vi.start - virtualizer.options.scrollMargin}px)`,
+                transform: `translateY(${vi.start}px)`,
               }}
             >
               <Bubble message={message} className={bubbleClassName} />

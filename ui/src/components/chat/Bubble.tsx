@@ -136,7 +136,7 @@ function UserAnnotations() {
 
   return (
     <div
-      className="mb-1.5 flex w-fit cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-2 shadow-(--mui-shadow-border)"
+      className="hover:bg-action-hover mb-1.5 flex w-fit cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-2 shadow-(--mui-shadow-border)"
       onClick={viewAnnotations}
     >
       {selections_total > 0 && (
