@@ -105,10 +105,11 @@ export interface ChatSessionValue {
   reset: (messages: Message[]) => void;
 
   addAnnotations: (annotations: Annotation[]) => void;
-  updateAnnotationStatus: (
+  updateFileAnnotation: (
     key: string,
     status: FileStatus,
     url?: string,
+    file_id?: number,
   ) => void;
   removeAnnotation: (annotation: Annotation) => void;
   removeAllAnnotations: () => void;
@@ -238,12 +239,13 @@ const createChatSessionStore = () =>
       set((state) => ({ annotations: [...state.annotations, ...annotations] }));
     },
 
-    updateAnnotationStatus: (key, status, url) => {
+    updateFileAnnotation: (key, status, url, file_id) => {
       set((state) => ({
         annotations: state.annotations.map((a) =>
           a.key === key
             ? {
                 ...a,
+                file_id,
                 payload: {
                   ...a.payload,
                   status,

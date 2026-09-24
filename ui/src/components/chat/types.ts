@@ -34,6 +34,7 @@ export interface Annotation {
   key: string;
   type: AnnotationSourceType;
   payload: AnnotationSelectionPayload | AnnotationFilePayload;
+  file_id?: number;
 }
 
 export interface AnnotationSelectionPayload {
