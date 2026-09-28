@@ -310,7 +310,7 @@ function AnnotationFileView({
   return (
     <Tooltip title={payload.name}>
       <div className="group relative shrink-0">
-        <div className="relative flex items-center gap-1.5 overflow-hidden rounded-lg bg-white px-2 py-1">
+        <div className="relative flex items-center gap-1.5 overflow-hidden rounded-[14px] bg-white px-2.5 py-2">
           <p className="max-w-32.5 truncate text-sm">{payload.name}</p>
           {payload.status === "uploading" && (
             <span className="border-action-hover border-t-divider h-4.5 w-4.5 animate-spin rounded-full border-2" />

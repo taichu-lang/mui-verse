@@ -64,6 +64,10 @@ type FetchFunc = (params: {
   signal: AbortSignal;
 }) => Promise<Message[]>;
 
+// Distance (px) from the bottom within which the container still counts as
+// "at bottom" for both auto-stick and scrollPositionListener purposes.
+const BOTTOM_THRESHOLD = 40;
+
 export interface ChatListViewHandle {
   scrollToBottom: () => void;
   reload: () => Promise<void>;
@@ -141,6 +145,13 @@ export function ChatListView({
   // consumed by useLayoutEffect below.
   const pendingAnchorRef = useRef<number | null>(null);
 
+  // Whether the list should keep following new content to the bottom.
+  // Starts true (default auto-stick), and turns off once a genuine user
+  // scroll leaves the container more than BOTTOM_THRESHOLD away from the
+  // bottom (see the dedicated scroll listener below). It's turned back on
+  // only by an explicit scrollToBottom() call via the imperative handle.
+  const autoStickRef = useRef(true);
+
   // AbortController for the currently in-flight fetch (only one may run at a
   // time — the sentinel/handle callbacks all guard via inFlightRef).
   const inFlightRef = useRef<AbortController | null>(null);
@@ -178,24 +189,29 @@ export function ChatListView({
     endRef.current?.scrollIntoView({ behavior: "instant", block: "end" });
   }, []);
 
-  // Notify the caller whenever the scroll container's "at bottom" state
-  // changes, so a consumer with no direct handle to this ChatListView (e.g.
-  // a "jump to latest" button rendered next to the sender) can show/hide
-  // itself. Re-checked on every scroll and whenever the rendered message
-  // area resizes — content growing below the current viewport (e.g. a
-  // streaming reply) should flip this to false even if the user hasn't
-  // scrolled.
-  useEffect(() => {
-    if (!scrollElement || !messageAreaRef.current || !scrollPositionListener)
-      return;
+  // The imperative scrollToBottom() re-arms auto-stick — internal callers of
+  // stickToEnd (streaming / initial-load resize observers below) never do,
+  // since they're already gated on autoStickRef and shouldn't re-enable it
+  // themselves.
+  const scrollToBottom = useCallback(() => {
+    autoStickRef.current = true;
+    stickToEnd();
+  }, [stickToEnd]);
 
-    const BOTTOM_THRESHOLD = 24;
+  // Notifies scrollPositionListener (e.g. a "jump to latest" button) of the
+  // "at (near) bottom" state off a distance-from-bottom measurement.
+  // Re-checked on every scroll and whenever the rendered message area
+  // resizes — content growing below the current viewport (e.g. a streaming
+  // reply) should flip this even if the user hasn't scrolled.
+  useEffect(() => {
+    if (!scrollElement || !messageAreaRef.current) return;
+
     const update = () => {
       const distance =
         scrollElement.scrollHeight -
         scrollElement.scrollTop -
         scrollElement.clientHeight;
-      scrollPositionListener(distance <= BOTTOM_THRESHOLD);
+      scrollPositionListener?.(distance <= BOTTOM_THRESHOLD);
     };
 
     update();
@@ -207,6 +223,37 @@ export function ChatListView({
       observer.disconnect();
     };
   }, [scrollElement, scrollPositionListener]);
+
+  // Auto-stick turns off the moment a genuine `scroll` event (user wheel,
+  // drag, touch, or the browser's own scroll-anchoring) leaves the container
+  // more than BOTTOM_THRESHOLD away from the bottom. This is deliberately
+  // scroll-event-only, not resize-driven: during the initial-load and
+  // streaming windows the message area resizes while scrollTop is still
+  // catching up (see the ResizeObserver effects below, which re-stick on
+  // every such resize) — measuring distance there would read "far from
+  // bottom" and disable auto-stick before it ever got a chance to catch up.
+  //
+  // Guarded on `initialSettled`: the scroll container is shared and reused
+  // across conversation switches (ChatMain owns it, not ChatListView), so a
+  // fresh ChatListView instance can mount while scrollTop still holds the
+  // previous conversation's position. Committing the new (shorter,
+  // estimate-sized) content then clamps scrollTop, which fires a native
+  // `scroll` event — not a user action — that would otherwise read as "far
+  // from bottom" and disable auto-stick before the initial-load effect ever
+  // gets to park it at the new conversation's true bottom.
+  useEffect(() => {
+    if (!scrollElement) return;
+    const handleScroll = () => {
+      if (!initialSettled) return;
+      const distance =
+        scrollElement.scrollHeight -
+        scrollElement.scrollTop -
+        scrollElement.clientHeight;
+      if (distance > BOTTOM_THRESHOLD) autoStickRef.current = false;
+    };
+    scrollElement.addEventListener("scroll", handleScroll, { passive: true });
+    return () => scrollElement.removeEventListener("scroll", handleScroll);
+  }, [scrollElement, initialSettled]);
 
   // Search-jump: snapshot the requested Message.id on mount. Consuming it as
   // a ref (not a live prop read) means later prop changes don't re-trigger
@@ -251,7 +298,9 @@ export function ChatListView({
       messages.length === 0
     )
       return;
-    const observer = new ResizeObserver(stickToEnd);
+    const observer = new ResizeObserver(() => {
+      if (autoStickRef.current) stickToEnd();
+    });
     observer.observe(messageAreaRef.current);
     return () => observer.disconnect();
   }, [pending, initialSettled, messages.length, stickToEnd]);
@@ -291,7 +340,9 @@ export function ChatListView({
     if (!was || pending) return;
     let f2 = 0;
     const f1 = requestAnimationFrame(() => {
-      f2 = requestAnimationFrame(stickToEnd);
+      f2 = requestAnimationFrame(() => {
+        if (autoStickRef.current) stickToEnd();
+      });
     });
     return () => {
       cancelAnimationFrame(f1);
@@ -439,10 +490,10 @@ export function ChatListView({
   useImperativeHandle(
     handleRef,
     () => ({
-      scrollToBottom: stickToEnd,
+      scrollToBottom,
       reload,
     }),
-    [stickToEnd, reload],
+    [scrollToBottom, reload],
   );
 
   const virtualItems = virtualizer.getVirtualItems();
