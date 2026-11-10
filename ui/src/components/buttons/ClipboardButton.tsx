@@ -23,7 +23,11 @@ export function ClipboardButton({
   };
   const Comp = comps[variant];
 
-  const handleCopy = async () => {
+  const handleCopy = async (e: React.MouseEvent) => {
+    // preventDefault cancels the ancestor <a>'s native activation behavior;
+    // stopPropagation alone does not.
+    e.preventDefault();
+    e.stopPropagation();
     if (copied) {
       return;
     }

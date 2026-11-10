@@ -1,7 +1,7 @@
 import { cn } from "@mui-verse/ui/utils/cn";
 
-type IconTextButtonProps = React.HTMLAttributes<HTMLDivElement> & {
-  ref?: React.Ref<HTMLDivElement>;
+type IconTextButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  ref?: React.Ref<HTMLButtonElement>;
 };
 
 export function IconTextButton({
@@ -11,8 +11,9 @@ export function IconTextButton({
   ...rest
 }: IconTextButtonProps) {
   return (
-    <div
+    <button
       ref={ref}
+      type="button"
       className={cn(
         "hover:shadow-button-hover shrink-0 cursor-pointer rounded-full p-1.5",
         className,
@@ -20,7 +21,7 @@ export function IconTextButton({
       {...rest}
     >
       {children}
-    </div>
+    </button>
   );
 }
 
@@ -40,8 +41,9 @@ export function IconGhostButton({
   ...rest
 }: IconTextButtonProps) {
   return (
-    <div
+    <button
       ref={ref}
+      type="button"
       className={cn(
         "flex shrink-0 cursor-pointer items-center justify-center rounded-lg",
         className,
@@ -49,6 +51,6 @@ export function IconGhostButton({
       {...rest}
     >
       {children}
-    </div>
+    </button>
   );
 }
