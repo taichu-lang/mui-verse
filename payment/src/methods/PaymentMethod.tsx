@@ -1,6 +1,9 @@
 import { BankCardIcon } from "@mui-verse/payment/icons/BankCard";
 import { ChevronRightIcon } from "@mui-verse/payment/icons/ChevronRight";
 import { MasterCardIcon } from "@mui-verse/payment/icons/MasterCard";
+import { SberPayIcon } from "@mui-verse/payment/icons/SberPay";
+import { SbpIcon } from "@mui-verse/payment/icons/Sbp";
+import { TPayIcon } from "@mui-verse/payment/icons/TPay";
 import { VisaIcon } from "@mui-verse/payment/icons/Visa";
 import { YoomoneyIcon } from "@mui-verse/payment/icons/Yoomoney";
 import {
@@ -9,6 +12,7 @@ import {
   PaymentProviderType,
 } from "@mui-verse/payment/types";
 import { cn } from "@mui-verse/ui/utils/cn";
+import { useTranslations } from "next-intl";
 import {
   createContext,
   useCallback,
@@ -36,6 +40,18 @@ const rubMethodsMap: Partial<Record<PaymentMethodType, MethodMeta>> = {
   yoomoney: {
     Icon: YoomoneyIcon,
     provider: "dukpay",
+  },
+  sberpay: {
+    Icon: SberPayIcon,
+    provider: "dukpay",
+  },
+  tpay: {
+    Icon: TPayIcon,
+    provider: "dukpay",
+  },
+  sbp: {
+    Icon: SbpIcon,
+    provider: "pricpay",
   },
 };
 
@@ -82,14 +98,13 @@ export function getMethodMeta(
 export function PaymentMethod({
   method,
   currency,
-  title,
   className,
 }: {
   method: PaymentMethodType;
   currency: CurrencyCode;
-  title: string;
   className?: string;
 }) {
+  const t = useTranslations();
   const { Icon, provider } = getMethodMeta(method, currency);
   const {
     method: selected,
@@ -129,7 +144,7 @@ export function PaymentMethod({
       onClick={handleChecked}
     >
       <Icon />
-      {title}
+      {t(`v-payment.method.${method}`)}
       <div className="flex-1" />
       <div className="flex h-6 w-6 items-center justify-center">
         <ChevronRightIcon />
@@ -165,14 +180,12 @@ export function usePaymentMethod() {
 export function PaymentMethodProvider({
   currency = "RUB",
   methods,
-  renderTitle,
   children,
   className,
   onSwitch,
 }: {
   currency?: CurrencyCode;
   methods: PaymentMethodType[];
-  renderTitle: (method: PaymentMethodType) => string;
   children?: React.ReactNode;
   className?: string;
   onSwitch?: (
@@ -208,12 +221,7 @@ export function PaymentMethodProvider({
     >
       <div className={cn("flex flex-col gap-3", className)}>
         {methods.map((method) => (
-          <PaymentMethod
-            key={method}
-            currency={currency}
-            method={method}
-            title={renderTitle(method)}
-          />
+          <PaymentMethod key={method} currency={currency} method={method} />
         ))}
       </div>
       {children}

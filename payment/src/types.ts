@@ -1,5 +1,6 @@
 export type CurrencyCode = "RUB" | "USD";
-export type PaymentProviderType = "dukpay" | "airwallex" | "tinkoff";
+export type PaymentProviderType =
+  "dukpay" | "airwallex" | "tinkoff" | "pricpay";
 export type PaymentMethodType =
   "card" | "yoomoney" | "sbp" | "sberpay" | "tpay";
 export type PaymentStatus = "pending" | "success" | "failed";
