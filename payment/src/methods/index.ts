@@ -1,1 +1,5 @@
-export { PaymentMethodProvider, usePaymentMethod } from "./PaymentMethod";
+export {
+  PaymentMethodProvider,
+  usePaymentMethod,
+  type PaymentChannel,
+} from "./PaymentMethod";
