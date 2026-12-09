@@ -24,6 +24,12 @@ import {
 } from "./types";
 import { useTranslations } from "next-intl";
 
+export type AnnotationOperator = "retry" | "delete";
+type AnnotationAction = (
+  annotation: Annotation,
+  operator: AnnotationOperator,
+) => void;
+
 type SendMessageFunc = (
   text: string,
   controller: AbortController,
@@ -32,12 +38,6 @@ type SendMessageFunc = (
 export interface SenderHandler {
   resend: (text: string) => Promise<void>;
 }
-
-export type AnnotationOperator = "retry" | "delete";
-type AnnotationAction = (
-  annotation: Annotation,
-  operator: AnnotationOperator,
-) => void;
 
 export function Sender({
   minRows = 3,

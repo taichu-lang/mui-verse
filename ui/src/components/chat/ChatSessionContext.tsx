@@ -9,11 +9,11 @@ import {
   Message,
 } from "./types";
 
+type ViewMode = "default" | "readonly";
+
 type RenderAssistantErrorFunc = () => React.ReactNode;
 
 type StopReason = "interrupted" | "error" | "done";
-
-type ViewMode = "default" | "readonly";
 
 /**
  * Connection-scoped state for one open conversation.

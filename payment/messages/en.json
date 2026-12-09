@@ -13,6 +13,13 @@
       "title": "Payment failed",
       "description": "Your payment could not be completed. Please try again or contact your bank.",
       "confirm": "Try again"
+    },
+    "method": {
+      "yoomoney": "YooMoney",
+      "sbp": "Fast Payment System",
+      "sberpay": "SberPay",
+      "card": "Bank card",
+      "tpay": "T-Pay"
     }
   }
 }
