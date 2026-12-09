@@ -22,90 +22,49 @@ import {
   useState,
 } from "react";
 
-interface MethodMeta {
-  provider: PaymentProviderType;
-  Icon: React.ElementType;
-}
-
 type onSwitchFunc = (
   method: PaymentMethodType,
   provider: PaymentProviderType,
 ) => Promise<void>;
 
-const rubMethodsMap: Partial<Record<PaymentMethodType, MethodMeta>> = {
-  card: {
-    Icon: BankCardIcon,
-    provider: "dukpay",
-  },
-  yoomoney: {
-    Icon: YoomoneyIcon,
-    provider: "dukpay",
-  },
-  sberpay: {
-    Icon: SberPayIcon,
-    provider: "dukpay",
-  },
-  tpay: {
-    Icon: TPayIcon,
-    provider: "dukpay",
-  },
-  sbp: {
-    Icon: SbpIcon,
-    provider: "pricpay",
-  },
+const methodIcons: Record<PaymentMethodType, React.ElementType> = {
+  card: BankCardIcon,
+  yoomoney: YoomoneyIcon,
+  sberpay: SberPayIcon,
+  tpay: TPayIcon,
+  sbp: SbpIcon,
 };
 
-const usdMethodsMap: Partial<Record<PaymentMethodType, MethodMeta>> = {
-  card: {
-    Icon: () => (
+function getMethodIcon(
+  method: PaymentMethodType,
+  currency: CurrencyCode,
+): React.ReactNode {
+  if (currency === "USD") {
+    return (
       <div className="flex items-center gap-1">
         <VisaIcon />
         <MasterCardIcon />
       </div>
-    ),
-    provider: "airwallex",
-  },
-};
-
-export function getMethodMeta(
-  method: PaymentMethodType,
-  currency: CurrencyCode,
-): MethodMeta {
-  switch (currency) {
-    case "RUB": {
-      const meta = rubMethodsMap[method];
-      if (meta) {
-        return meta;
-      }
-
-      throw new Error(`Unsupported method ${method} for RUB.`);
-    }
-
-    case "USD": {
-      const meta = usdMethodsMap[method];
-      if (meta) {
-        return meta;
-      }
-
-      throw new Error(`Unsupported method ${method} for USD.`);
-    }
-
-    default:
-      throw new Error(`Unsupported currency ${currency}`);
+    );
   }
+
+  const Icon = methodIcons[method];
+  return <Icon />;
 }
 
 export function PaymentMethod({
   method,
+  provider,
   currency,
   className,
 }: {
   method: PaymentMethodType;
+  provider: PaymentProviderType;
   currency: CurrencyCode;
   className?: string;
 }) {
   const t = useTranslations();
-  const { Icon, provider } = getMethodMeta(method, currency);
+  const icon = getMethodIcon(method, currency);
   const {
     method: selected,
     setMethod,
@@ -143,7 +102,7 @@ export function PaymentMethod({
       )}
       onClick={handleChecked}
     >
-      <Icon />
+      {icon}
       {t(`v-payment.method.${method}`)}
       <div className="flex-1" />
       <div className="flex h-6 w-6 items-center justify-center">
@@ -177,15 +136,20 @@ export function usePaymentMethod() {
   return context;
 }
 
+export interface PaymentChannel {
+  method: PaymentMethodType;
+  provider: PaymentProviderType;
+}
+
 export function PaymentMethodProvider({
-  currency = "RUB",
   methods,
+  currency,
   children,
   className,
   onSwitch,
 }: {
-  currency?: CurrencyCode;
-  methods: PaymentMethodType[];
+  methods: PaymentChannel[];
+  currency: CurrencyCode;
   children?: React.ReactNode;
   className?: string;
   onSwitch?: (
@@ -220,8 +184,13 @@ export function PaymentMethodProvider({
       }}
     >
       <div className={cn("flex flex-col gap-3", className)}>
-        {methods.map((method) => (
-          <PaymentMethod key={method} currency={currency} method={method} />
+        {methods.map((channel) => (
+          <PaymentMethod
+            key={channel.method}
+            method={channel.method}
+            provider={channel.provider}
+            currency={currency}
+          />
         ))}
       </div>
       {children}

@@ -1,6 +1,6 @@
 export type CurrencyCode = "RUB" | "USD";
 export type PaymentProviderType =
-  "dukpay" | "airwallex" | "tinkoff" | "pricpay";
+  "dukpay" | "airwallex" | "tinkoff" | "pricpay" | "yookassa";
 export type PaymentMethodType =
   "card" | "yoomoney" | "sbp" | "sberpay" | "tpay";
 export type PaymentStatus = "pending" | "success" | "failed";
@@ -13,8 +13,10 @@ export const CurrencySymbols: Record<CurrencyCode, string> = {
 export interface PaymentRequest {
   amount: number;
   currency: string;
-  payment_method: PaymentMethodType;
-  payment_provider: PaymentProviderType;
+  method: PaymentMethodType;
+  provider: PaymentProviderType;
+  order_id: string;
+  return_url: string;
 }
 
 export type CheckoutType = "external" | "embedded";
